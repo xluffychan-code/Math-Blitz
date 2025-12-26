@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Math Blitz – 2 Minute Round, 5 Second Questions</title>
+<style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #111; color: #fff; }
+    #score { font-size: 26px; color: #00ffcc; }
+    #question { font-size: 32px; margin: 15px; }
+    #timer, #roundTimer { font-size: 38px; color: yellow; margin:5px; }
+    input { padding: 8px; font-size: 16px; margin: 5px; }
+    table { margin: auto; border-collapse: collapse; width: 70%; }
+    td, th { border: 1px solid #fff; padding: 10px; font-size: 18px; }
+    .answers td { cursor: pointer; font-size: 22px; }
+    .answers td:hover { background: #333; }
+    .correct { background: green !important; }
+    .wrong { background: red !important; }
+</style>
+</head>
+
+<body>
+
+<h1>⚡ MATH BLITZ – 2 Minute Round ⚡</h1>
+
+<input id="playerName" placeholder="Player Name" />
+
+<div id="score">Score: 0</div>
+<div id="question">Press START</div>
+<div id="timer">05</div>
+<div id="roundTimer">Round Time: 02:00</div>
+
+<table id="gameTable" class="answers"></table>
+
+<br>
+<button onclick="startGame()">START</button>
+<button onclick="stopGame()">STOP</button>
+<button onclick="resetGame()">RESET</button>
+
+<h2>🏆 Leaderboard</h2>
+<table>
+<tr><th>Rank</th><th>Name</th><th>Score</th></tr>
+<tbody id="leaderboard"></tbody>
+</table>
+
+<script>
+let questionTime = 5;
+let roundTime = 120;
+let questionCountdown, roundCountdown;
+let score = 0;
+let correctAnswer;
+let gameRunning = false;
+let leaderboard = [];
+
+function generateProblem() {
+    let a = Math.floor(Math.random() * 20) + 1;
+    let b = Math.floor(Math.random() * 20) + 1;
+    let ops = ["+", "-", "×"];
+    let op = ops[Math.floor(Math.random() * ops.length)];
+    let ans = op === "+" ? a + b : op === "-" ? a - b : a * b;
+    document.getElementById("question").innerText = `${a} ${op} ${b} = ?`;
+    return ans;
+}
+
+function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+}
+
+function drawTable(choices) {
+    let table = document.getElementById("gameTable");
+    table.innerHTML = "";
+    for (let i = 0; i < choices.length; i += 3) {
+        let row = table.insertRow();
+        for (let j = 0; j < 3; j++) {
+            let idx = i + j;
+            if (idx >= choices.length) return;
+            let cell = row.insertCell();
+            cell.innerText = choices[idx];
+            cell.onclick = () => pick(cell);
+        }
+    }
+}
+
+function formatTime(sec) {
+    let m = Math.floor(sec / 60).toString().padStart(2,"0");
+    let s = (sec % 60).toString().padStart(2,"0");
+    return `${m}:${s}`;
+}
+
+function startQuestion() {
+    if (!gameRunning) return;
+    clearInterval(questionCountdown);
+
+    correctAnswer = generateProblem();
+    let choices = [correctAnswer];
+    while (choices.length < 6) {
+        let fake = correctAnswer + Math.floor(Math.random()*10)-5;
+        if (!choices.includes(fake)) choices.push(fake);
+    }
+    shuffle(choices);
+    drawTable(choices);
+
+    questionTime = 5;
+    document.getElementById("timer").innerText = questionTime;
+
+    questionCountdown = setInterval(() => {
+        questionTime--;
+        document.getElementById("timer").innerText = questionTime;
+        if (questionTime <= 0) {
+            clearInterval(questionCountdown);
+            score--;
+            updateScore();
+            startQuestion();
+        }
+    },1000);
+}
+
+function startRoundCountdown() {
+    roundTime = 120;
+    document.getElementById("roundTimer").innerText = "Round Time: " + formatTime(roundTime);
+    roundCountdown = setInterval(() => {
+        roundTime--;
+        document.getElementById("roundTimer").innerText = "Round Time: " + formatTime(roundTime);
+        if (roundTime <=0) {
+            clearInterval(roundCountdown);
+            stopGame();
+            alert("ROUND OVER!");
+        }
+    },1000);
+}
+
+function pick(cell) {
+    if (!gameRunning) return;
+    clearInterval(questionCountdown);
+    if (parseInt(cell.innerText) === correctAnswer) {
+        cell.classList.add("correct");
+        score++;
+    } else {
+        cell.classList.add("wrong");
+        score--;
+    }
+    updateScore();
+    setTimeout(startQuestion, 800);
+}
+
+function updateScore() {
+    document.getElementById("score").innerText = "Score: " + score;
+}
+
+function startGame() {
+    if (gameRunning) return;
+    score = 0;
+    updateScore();
+    gameRunning = true;
+    startRoundCountdown();
+    startQuestion();
+}
+
+function stopGame() {
+    if (!gameRunning) return;
+    gameRunning = false;
+    clearInterval(questionCountdown);
+    clearInterval(roundCountdown);
+
+    let name = document.getElementById("playerName").value || "Anonymous";
+    leaderboard.push({name, score});
+    leaderboard.sort((a,b)=>b.score - a.score);
+    leaderboard = leaderboard.slice(0,5);
+    renderLeaderboard();
+}
+
+function renderLeaderboard() {
+    let body = document.getElementById("leaderboard");
+    body.innerHTML = "";
+    leaderboard.forEach((p,i)=>{
+        body.innerHTML += `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.score}</td></tr>`;
+    });
+}
+
+function resetGame() {
+    stopGame();
+    score=0;
+    leaderboard=[];
+    document.getElementById("leaderboard").innerHTML="";
+    document.getElementById("question").innerText="Press START";
+    document.getElementById("timer").innerText="05";
+    document.getElementById("roundTimer").innerText="Round Time: 02:00";
+    document.getElementById("gameTable").innerHTML="";
+    updateScore();
+}
+</script>
+
+</body>
+</html>
